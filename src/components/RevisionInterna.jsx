@@ -1,13 +1,28 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CAPTION_PROPUESTO,
+  CAPTION_PROPUESTO_V2,
   HASHTAGS_PROPUESTOS,
+  HASHTAGS_PROPUESTOS_V2,
   COSTE_GENERACION,
   PERSONAJES,
 } from '../data';
 
 const nico = PERSONAJES.find(p => p.id === 'nico');
+
+const CONTENIDO = {
+  v1: {
+    imagen:   nico.imagenes.producto,
+    caption:  CAPTION_PROPUESTO,
+    hashtags: HASHTAGS_PROPUESTOS,
+  },
+  v2: {
+    imagen:   '/assets/nico-producto-v2.png',
+    caption:  CAPTION_PROPUESTO_V2,
+    hashtags: HASHTAGS_PROPUESTOS_V2,
+  },
+};
 
 // ── Calendario: junio 2026, empieza lunes, 20 posts ──
 const DIAS_SEMANA  = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -30,9 +45,32 @@ const CELDAS = buildCeldas();
 
 export default function RevisionInterna() {
   const navigate = useNavigate();
+  const [version, setVersion]       = useState('v1');
+  const [regenerando, setRegenerando] = useState(false);
+
+  const contenido = CONTENIDO[version];
+
+  function handleRechazar() {
+    if (regenerando) return;
+    setRegenerando(true);
+    setTimeout(() => {
+      setVersion('v2');
+      setRegenerando(false);
+    }, 2200);
+  }
 
   return (
     <div style={s.root}>
+      <style>{`
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to   { transform: rotate(360deg); }
+        }
+        @keyframes fadeInUp {
+          from { opacity: 0; transform: translateY(10px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
 
       {/* ── Header interno ── */}
       <div style={s.header}>
@@ -67,25 +105,59 @@ export default function RevisionInterna() {
               <span style={s.sinMarcaAgua}>✓ Sin marca de agua</span>
             </div>
 
-            {/* Imagen del post */}
+            {/* Imagen del post con overlay de regeneración */}
             <div style={s.postImgWrap}>
               <img
-                src={nico.imagenes.producto}
+                key={contenido.imagen}
+                src={contenido.imagen}
                 alt="FitZone Whey Pro"
-                style={s.postImg}
+                style={{
+                  ...s.postImg,
+                  animation: !regenerando && version === 'v2'
+                    ? 'fadeInUp 0.4s ease'
+                    : 'none',
+                  opacity: regenerando ? 0.25 : 1,
+                  transition: 'opacity 0.3s ease',
+                }}
                 onError={e => {
                   e.target.style.display = 'none';
                   e.target.parentElement.style.backgroundColor = '#F3E8FF';
                 }}
               />
+              {regenerando && (
+                <div style={s.overlay}>
+                  <div style={s.spinner} />
+                  <span style={s.overlayTxt}>Regenerando contenido...</span>
+                </div>
+              )}
             </div>
 
             {/* Caption */}
             <div style={s.postCaption}>
-              <p style={s.captionTexto}>{CAPTION_PROPUESTO}</p>
+              <p
+                key={contenido.caption}
+                style={{
+                  ...s.captionTexto,
+                  animation: version === 'v2' && !regenerando
+                    ? 'fadeInUp 0.5s ease'
+                    : 'none',
+                }}
+              >
+                {contenido.caption}
+              </p>
               <div style={s.hashtags}>
-                {HASHTAGS_PROPUESTOS.map(h => (
-                  <span key={h} style={s.hashChip}>{h}</span>
+                {contenido.hashtags.map(h => (
+                  <span
+                    key={h}
+                    style={{
+                      ...s.hashChip,
+                      animation: version === 'v2' && !regenerando
+                        ? 'fadeInUp 0.5s ease'
+                        : 'none',
+                    }}
+                  >
+                    {h}
+                  </span>
                 ))}
               </div>
             </div>
@@ -145,10 +217,30 @@ export default function RevisionInterna() {
 
           {/* Botones de acción */}
           <div style={s.botones}>
-            <button style={s.btnRechazar} onClick={() => navigate('/transicion')}>
-              ↩ Rechazar y regenerar
+            <button
+              style={{
+                ...s.btnRechazar,
+                ...(regenerando ? s.btnDisabled : {}),
+              }}
+              onClick={handleRechazar}
+              disabled={regenerando}
+            >
+              {regenerando
+                ? <span style={s.btnSpinnerRow}>
+                    <span style={s.btnSpinner} />
+                    Regenerando...
+                  </span>
+                : '↩ Rechazar y regenerar'
+              }
             </button>
-            <button style={s.btnAprobar} onClick={() => navigate('/preview')}>
+            <button
+              style={{
+                ...s.btnAprobar,
+                ...(regenerando ? s.btnDisabled : {}),
+              }}
+              onClick={() => !regenerando && navigate('/preview')}
+              disabled={regenerando}
+            >
               Aprobar y enviar al cliente →
             </button>
           </div>
@@ -268,12 +360,39 @@ const s = {
     aspectRatio: '1 / 1',
     backgroundColor: '#F3E8FF',
     overflow: 'hidden',
+    position: 'relative',
   },
   postImg: {
     width: '100%',
     height: '100%',
     objectFit: 'cover',
     display: 'block',
+  },
+
+  // Overlay de regeneración
+  overlay: {
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
+    backgroundColor: 'rgba(17,17,17,0.55)',
+  },
+  spinner: {
+    width: 36,
+    height: 36,
+    border: '3px solid rgba(255,255,255,0.25)',
+    borderTopColor: '#fff',
+    borderRadius: '50%',
+    animation: 'spin 0.8s linear infinite',
+  },
+  overlayTxt: {
+    fontSize: 13,
+    fontWeight: 600,
+    color: '#fff',
+    letterSpacing: '0.02em',
   },
 
   postCaption: { padding: '16px' },
@@ -377,6 +496,9 @@ const s = {
     fontWeight: 500,
     color: '#4B5563',
     cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   btnAprobar: {
     width: '100%',
@@ -388,5 +510,23 @@ const s = {
     fontWeight: 600,
     color: '#fff',
     cursor: 'pointer',
+  },
+  btnDisabled: {
+    opacity: 0.45,
+    cursor: 'not-allowed',
+  },
+  btnSpinnerRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+  },
+  btnSpinner: {
+    width: 14,
+    height: 14,
+    border: '2px solid #D1D5DB',
+    borderTopColor: '#6B21A8',
+    borderRadius: '50%',
+    animation: 'spin 0.7s linear infinite',
+    flexShrink: 0,
   },
 };

@@ -167,6 +167,18 @@ export const HASHTAGS_PROPUESTOS = [
   '#GainsEspaña',
 ];
 
+export const CAPTION_PROPUESTO_V2 =
+  '🔥 Tu siguiente PR empieza aquí. FitZone Whey Pro no es solo proteína — es recuperación, es rendimiento, es consistencia. Yo la tomo después de cada sesión y los resultados hablan solos. Pruébala con mi código NOVA15 y llévate un 15% de descuento. Sin excusas. 💪 Link en bio.';
+
+export const HASHTAGS_PROPUESTOS_V2 = [
+  '#FitZoneWheyPro',
+  '#WheyProtein',
+  '#NutriciónDeportiva',
+  '#FitnessEspaña',
+  '#NICO',
+  '#EntrenamientoReal',
+];
+
 export const COSTE_GENERACION = {
   tokensUtilizados: '4.280',
   tiempoGeneracion: '3.2s',
